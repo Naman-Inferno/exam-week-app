@@ -1,0 +1,17 @@
+{
+  "name": "Exam Week, Without the Crash",
+  "short_name": "Exam Week",
+  "description": "A calm, realistic, guilt-free exam planner for hostel students.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbf8f1",
+  "theme_color": "#4a7c64",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

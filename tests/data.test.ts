@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addTask, deleteTask, demoData, emptyData, rescheduleTask, summary, tasksOn, toggleRoutine, toggleTask, unfinishedBefore, updateTask } from "../lib/data";
-import { sanitize } from "../lib/storage";
+import { addTask, deleteTask, demoData, emptyData, rescheduleTask, summary, tasksOn, toggleRoutine, toggleTask, unfinishedBefore, updateSettings, updateTask } from "../lib/data";
+import { migrateV1ToV2, sanitize } from "../lib/storage";
+import { AppDataV1 } from "../lib/types";
 
 const T = "2026-12-08";
 const add = (d = emptyData(), title = "Revise", date = T) => addTask(d, { title, subject: "", priority: "high", date });
@@ -69,4 +70,45 @@ test("sanitize survives corrupted data, demo data has catch-up tasks", () => {
   assert.equal(sanitize("nonsense").tasks.length, 0);
   assert.equal(sanitize({ tasks: [{ bad: 1 }, null], routines: { x: {} } }).tasks.length, 0);
   assert.ok(unfinishedBefore(demoData(T), T).length >= 3);
+});
+
+test("migrates v1 data to v2 without losing tasks, moves, or routines", () => {
+  const v1: AppDataV1 = {
+    version: 1,
+    tasks: [
+      {
+        id: "t1",
+        title: "Revise Calculus",
+        subject: "Maths",
+        priority: "high",
+        date: "2026-12-08",
+        originalDate: "2026-12-06",
+        completed: false,
+        createdAt: "2026-12-06T10:00:00.000Z",
+        moves: [{ from: "2026-12-06", to: "2026-12-08", at: "2026-12-07T08:00:00.000Z" }],
+      },
+    ],
+    routines: {
+      "2026-12-07": { water: true, meals: false, breaks: true, sleep: true },
+    },
+  };
+  const v2 = migrateV1ToV2(v1);
+  assert.equal(v2.version, 2);
+  assert.equal(v2.tasks.length, 1);
+  assert.equal(v2.tasks[0].originalDate, "2026-12-06");
+  assert.equal(v2.tasks[0].moves.length, 1);
+  assert.equal(v2.routines["2026-12-07"].water, true);
+  assert.equal(v2.routines["2026-12-07"].sleep, true);
+  assert.equal(v2.settings.dailyLimit, 3);
+  // sanitize also auto-migrates v1 payloads
+  assert.equal(sanitize(v1).version, 2);
+});
+
+test("daily limit is configurable between 2 and 5", () => {
+  let d = updateSettings(emptyData(), { dailyLimit: 4 }).data;
+  for (let i = 0; i < 4; i++) d = add(d, `t${i}`).data;
+  assert.equal(tasksOn(d, T).length, 4);
+  assert.ok(add(d, "fifth").error);
+  const clamped = updateSettings(emptyData(), { dailyLimit: 10 }).data;
+  assert.equal(clamped.settings.dailyLimit, 5);
 });

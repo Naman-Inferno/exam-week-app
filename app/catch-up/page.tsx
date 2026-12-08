@@ -1,5 +1,6 @@
 "use client";
 import { CatchUpItem } from "@/components/CatchUpItem";
+import { RebalanceBanner } from "@/components/RebalanceBanner";
 import { useStore } from "@/components/StoreProvider";
 import { Card, EmptyState, LinkButton, PageHeader } from "@/components/ui";
 import { tasksOn, unfinishedBefore } from "@/lib/data";
@@ -13,6 +14,7 @@ export default function CatchUpPage() {
     <>
       <PageHeader eyebrow="Catch-up" title="Unfinished, not failed" subtitle="Carry tasks forward or give them a new day. The original details are always kept." />
       <div className="space-y-5">
+        <RebalanceBanner />
         <Card>
           <h2 className="mb-4 text-lg font-semibold">From earlier days {earlier.length > 0 && <span className="text-ink-soft">({earlier.length})</span>}</h2>
           {earlier.length === 0 ? (
