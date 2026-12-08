@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { addTask, deleteTask, demoData, emptyData, rescheduleTask, summary, tasksOn, toggleRoutine, toggleTask, unfinishedBefore, updateSettings, updateTask } from "../lib/data";
-import { migrateV1ToV2, sanitize } from "../lib/storage";
+import { migrateV1ToV2, migrateV2ToV3, sanitize } from "../lib/storage";
 import { AppDataV1 } from "../lib/types";
 
 const T = "2026-12-08";
@@ -100,8 +100,11 @@ test("migrates v1 data to v2 without losing tasks, moves, or routines", () => {
   assert.equal(v2.routines["2026-12-07"].water, true);
   assert.equal(v2.routines["2026-12-07"].sleep, true);
   assert.equal(v2.settings.dailyLimit, 3);
-  // sanitize also auto-migrates v1 payloads
-  assert.equal(sanitize(v1).version, 2);
+  // sanitize auto-migrates v1 payloads to current v3
+  const migratedV3 = sanitize(v1);
+  assert.equal(migratedV3.version, 3);
+  assert.equal(migratedV3.tasks[0].originalDate, "2026-12-06");
+  assert.equal(migrateV2ToV3(v2).version, 3);
 });
 
 test("daily limit is configurable between 2 and 5", () => {

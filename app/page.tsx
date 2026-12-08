@@ -92,17 +92,17 @@ export default function Dashboard() {
 
           <Link
             href="/review"
-            aria-label="Weekly Review"
             className="flex h-11 w-11 items-center justify-center rounded-full border border-outline-variant/60 bg-surface text-ink transition-colors hover:bg-surface-container"
           >
-            <span className="material-symbols-outlined text-[20px]">bar_chart</span>
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span className="sr-only">Weekly Review</span>
           </Link>
           <Link
             href="/settings"
-            aria-label="Settings"
             className="flex h-11 w-11 items-center justify-center rounded-full border border-outline-variant/60 bg-surface text-ink transition-colors hover:bg-surface-container"
           >
-            <span className="material-symbols-outlined text-[20px]">settings</span>
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+            <span className="sr-only">Settings</span>
           </Link>
         </div>
       </header>

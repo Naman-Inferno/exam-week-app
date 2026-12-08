@@ -15,7 +15,8 @@ export const STRINGS = {
     overwhelmedBtn: "I'm overwhelmed",
     suggestBtn: "Suggest my priorities",
     rebalanceBtn: "Rebalance my week",
-    privacyNote: "INT335 Design Thinking · Project P13 · Your data stays on this device.",
+    privacyNote: "Guest: your data stays on this device. Signed in: it is backed up to your private account.",
+    shortPrivacy: "No ads, no tracking, no third-party analytics.",
   },
 } as const;
 

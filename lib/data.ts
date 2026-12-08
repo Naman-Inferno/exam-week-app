@@ -26,7 +26,7 @@ export const uid = () =>
 export const emptyRoutine = (): RoutineDay => ({ water: false, meals: false, breaks: false, sleep: false });
 
 export const emptyData = (): AppData => ({
-  version: 2,
+  version: 3,
   tasks: [],
   routines: {},
   exams: [],
@@ -229,7 +229,7 @@ export function demoData(today: string): AppData {
   const cT1 = uid();
 
   return {
-    version: 2,
+    version: 3,
     exams: [
       {
         id: mathsId,

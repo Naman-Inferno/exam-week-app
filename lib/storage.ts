@@ -3,6 +3,7 @@ import { emptyData, emptyRoutine } from "./data";
 import {
   AppData,
   AppDataV1,
+  AppDataV2,
   DailyCheckIn,
   DEFAULT_DAILY_LIMIT,
   DEFAULT_SETTINGS,
@@ -17,24 +18,35 @@ import {
   Task,
   TaskSource,
   ThemeMode,
+  Tombstones,
   Topic,
   TopicStatus,
   UserSettings,
 } from "./types";
 
 export const LEGACY_STORAGE_KEY = "examweek.v1";
-export const STORAGE_KEY = "examweek.v2";
+export const LEGACY_V2_STORAGE_KEY = "examweek.v2";
+export const STORAGE_KEY = "examweek.v3";
 
 const PRIORITIES: PriorityLevel[] = ["high", "medium", "low"];
 const TOPIC_STATUSES: TopicStatus[] = ["not_started", "learning", "revised", "confident"];
 const EXAM_COLORS: ExamColor[] = ["sage", "peach", "mist", "butter", "lilac"];
-const THEMES: ThemeMode[] = ["light", "night", "high-contrast"];
+const THEMES: ThemeMode[] = ["system", "light", "night", "high-contrast"];
 const SOURCES: TaskSource[] = ["manual", "suggested", "spaced_revision"];
 
+export type SyncStatus = "local" | "syncing" | "synced" | "offline" | "error";
+
+export interface StorageAdapterState {
+  status: SyncStatus;
+  lastSyncedAt?: string;
+  error?: string;
+}
+
 export interface StorageAdapter {
-  load(): { data: AppData; notice?: string };
-  save(data: AppData): boolean;
-  clear(): void;
+  load(): Promise<{ data: AppData; notice?: string }> | { data: AppData; notice?: string };
+  save(data: AppData): Promise<boolean> | boolean;
+  clear(): Promise<void> | void;
+  subscribe?(listener: (state: StorageAdapterState) => void): () => void;
 }
 
 function clampInt(val: unknown, min: number, max: number, fallback: number): number {
@@ -56,6 +68,7 @@ function sanitizeTask(x: unknown): Task | null {
     originalDate: isISODate(t.originalDate) ? t.originalDate : t.date,
     completed: t.completed === true,
     createdAt: typeof t.createdAt === "string" ? t.createdAt : new Date().toISOString(),
+    updatedAt: typeof t.updatedAt === "string" ? t.updatedAt : undefined,
     moves: Array.isArray(t.moves)
       ? t.moves.filter((m) => m && isISODate(m.from) && isISODate(m.to) && typeof m.at === "string")
       : [],
@@ -180,14 +193,16 @@ function sanitizeSettings(x: unknown): UserSettings {
       dinner: timeOr(s.mealTimes?.dinner, DEFAULT_SETTINGS.mealTimes?.dinner),
     },
     lowPowerMode: s.lowPowerMode === true,
-    theme: THEMES.includes(s.theme as ThemeMode) ? (s.theme as ThemeMode) : "light",
+    theme: THEMES.includes(s.theme as ThemeMode) ? (s.theme as ThemeMode) : "system",
+    autoNightEnabled: s.autoNightEnabled === true,
+    autoNightHour: clampInt(s.autoNightHour, 0, 23, 22),
     locale: "en",
     onboardingCompleted: s.onboardingCompleted === true,
   };
 }
 
 /** Pure migration from v1 schema to v2 without losing any task, move history, or routine anchor. */
-export function migrateV1ToV2(v1: AppDataV1): AppData {
+export function migrateV1ToV2(v1: AppDataV1): AppDataV2 {
   const routines: Record<string, RoutineDay> = {};
   for (const [date, day] of Object.entries(v1.routines ?? {})) {
     if (!isISODate(date) || !day) continue;
@@ -202,6 +217,38 @@ export function migrateV1ToV2(v1: AppDataV1): AppData {
     checkIns: {},
     settings: { ...DEFAULT_SETTINGS, onboardingCompleted: (v1.tasks?.length ?? 0) > 0 },
     dismissedSuggestions: [],
+  };
+}
+
+/** Pure migration from v2 schema to v3 (sync-ready with tombstones). */
+export function migrateV2ToV3(v2: AppDataV2): AppData {
+  return {
+    ...v2,
+    version: 3,
+  };
+}
+
+/** Pure migration from v1 directly to v3. */
+export function migrateV1ToV3(v1: AppDataV1): AppData {
+  return migrateV2ToV3(migrateV1ToV2(v1));
+}
+
+function sanitizeTombstones(raw: unknown): Tombstones | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  const cleanMap = (m: unknown): Record<string, string> => {
+    if (!m || typeof m !== "object") return {};
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(m as Record<string, unknown>)) {
+      if (typeof k === "string" && typeof v === "string") out[k] = v;
+    }
+    return out;
+  };
+  return {
+    tasks: cleanMap(r.tasks),
+    exams: cleanMap(r.exams),
+    topics: cleanMap(r.topics),
+    focusSessions: cleanMap(r.focusSessions),
   };
 }
 
@@ -223,7 +270,7 @@ export function sanitize(raw: unknown): AppData {
         routines[date] = day;
       }
     }
-    return migrateV1ToV2({ version: 1, tasks, routines });
+    return migrateV1ToV3({ version: 1, tasks, routines });
   }
 
   const tasks = (Array.isArray(r.tasks) ? r.tasks : []).map(sanitizeTask).filter((t): t is Task => t !== null);
@@ -252,7 +299,7 @@ export function sanitize(raw: unknown): AppData {
     : [];
 
   return {
-    version: 2,
+    version: 3,
     tasks,
     routines,
     exams,
@@ -260,14 +307,22 @@ export function sanitize(raw: unknown): AppData {
     checkIns,
     settings: sanitizeSettings(r.settings),
     dismissedSuggestions,
+    tombstones: sanitizeTombstones(r.tombstones),
   };
 }
 
 export class LocalStorageAdapter implements StorageAdapter {
   load(): { data: AppData; notice?: string } {
     try {
-      const rawV2 = localStorage.getItem(STORAGE_KEY);
-      if (rawV2) return { data: sanitize(JSON.parse(rawV2)) };
+      const rawV3 = localStorage.getItem(STORAGE_KEY);
+      if (rawV3) return { data: sanitize(JSON.parse(rawV3)) };
+
+      const rawV2 = localStorage.getItem(LEGACY_V2_STORAGE_KEY);
+      if (rawV2) {
+        const migrated = sanitize(JSON.parse(rawV2));
+        this.save(migrated);
+        return { data: migrated };
+      }
 
       const rawV1 = localStorage.getItem(LEGACY_STORAGE_KEY);
       if (rawV1) {
@@ -299,13 +354,20 @@ export class LocalStorageAdapter implements StorageAdapter {
   clear(): void {
     try {
       localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(LEGACY_V2_STORAGE_KEY);
       localStorage.removeItem(LEGACY_STORAGE_KEY);
     } catch {
       // ignore storage errors
     }
   }
+
+  subscribe(listener: (state: StorageAdapterState) => void): () => void {
+    listener({ status: "local" });
+    return () => {};
+  }
 }
 
-export const defaultStorage: StorageAdapter = new LocalStorageAdapter();
+export const localStorageAdapter = new LocalStorageAdapter();
+export const defaultStorage: StorageAdapter = localStorageAdapter;
 export const loadData = () => defaultStorage.load();
 export const saveData = (d: AppData) => defaultStorage.save(d);

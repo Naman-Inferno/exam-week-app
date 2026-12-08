@@ -6,6 +6,7 @@ import { OnboardingModal } from "@/components/OnboardingModal";
 import { PwaRegister } from "@/components/PwaRegister";
 import { ShortcutsDialog } from "@/components/ShortcutsDialog";
 import { StoreProvider } from "@/components/StoreProvider";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const nunito = Nunito({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-nunito" });
@@ -18,12 +19,20 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
   icons: { icon: "/icon.svg" },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#fbf6ec" };
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fbf6ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#121a16" },
+  ],
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${nunito.variable} ${dmSans.variable} ${redHatMono.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${nunito.variable} ${dmSans.variable} ${redHatMono.variable}`}>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <link
           href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
           rel="stylesheet"

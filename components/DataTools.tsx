@@ -3,10 +3,11 @@ import { ChangeEvent, useRef, useState } from "react";
 import { t } from "@/lib/i18n";
 import { sanitize } from "@/lib/storage";
 import { useStore } from "./StoreProvider";
+import { SyncStatusBadge } from "./SyncStatusBadge";
 import { Button } from "./ui";
 
 export function DataTools() {
-  const { data, loadDemo, clearAll, commitData } = useStore();
+  const { data, syncState, authUser, loadDemo, clearAll, commitData } = useStore();
   const [ask, setAsk] = useState<"demo" | "clear" | null>(null);
   const [importMsg, setImportMsg] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -45,7 +46,12 @@ export function DataTools() {
 
   return (
     <footer className="mx-auto max-w-5xl px-4 pb-28 pt-4 text-center text-xs text-ink-soft md:pb-10">
-      <p>{strings.privacyNote} Press <kbd className="rounded bg-sage-100 px-1.5 py-0.5 font-mono">?</kbd> for shortcuts.</p>
+      <div className="mb-2 flex justify-center">
+        <SyncStatusBadge state={syncState} signedIn={Boolean(authUser)} />
+      </div>
+      <p>
+        {strings.privacyNote} {strings.shortPrivacy} Press <kbd className="rounded bg-sage-100 px-1.5 py-0.5 font-mono">?</kbd> for shortcuts.
+      </p>
       <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
         {ask ? (
           <>

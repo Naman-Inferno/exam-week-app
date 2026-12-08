@@ -33,7 +33,7 @@ export function TaskItem({ task, compact = false }: { task: Task; compact?: bool
           onClick={() => toggleTask(task.id)}
           className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-sm transition-colors ${
             task.completed
-              ? "border-sage-600 bg-sage-600 text-white"
+              ? "border-sage-600 bg-sage-600 text-on-primary"
               : "border-sage-400 bg-surface hover:bg-sage-100"
           }`}
         >

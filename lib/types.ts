@@ -2,7 +2,8 @@ export type PriorityLevel = "high" | "medium" | "low";
 export type RoutineKey = "water" | "meals" | "breaks" | "sleep";
 export type TopicStatus = "not_started" | "learning" | "revised" | "confident";
 export type ExamColor = "sage" | "peach" | "mist" | "butter" | "lilac";
-export type ThemeMode = "light" | "night" | "high-contrast";
+export type ThemeMode = "system" | "light" | "night" | "high-contrast";
+export type ResolvedTheme = "light" | "night" | "high-contrast";
 export type TaskSource = "manual" | "suggested" | "spaced_revision";
 
 export interface Move {
@@ -24,6 +25,7 @@ export interface Task {
   originalDate: string;
   completed: boolean;
   createdAt: string;
+  updatedAt?: string;
   moves: Move[];
   source?: TaskSource;
 }
@@ -36,6 +38,7 @@ export interface Topic {
   confidence?: 1 | 2 | 3 | 4 | 5;
   lastStudiedAt?: string;
   nextReviewDate?: string;
+  updatedAt?: string;
 }
 
 export interface Exam {
@@ -46,6 +49,7 @@ export interface Exam {
   color: ExamColor;
   weight: 1 | 2 | 3;
   topics: Topic[];
+  updatedAt?: string;
 }
 
 export interface MealsDetail {
@@ -63,6 +67,7 @@ export interface RoutineDay {
   mealsDetail?: MealsDetail;
   sleepHours?: number;
   bedtime?: string;
+  updatedAt?: string;
 }
 
 export interface FocusSession {
@@ -73,6 +78,7 @@ export interface FocusSession {
   startedAt: string;
   endedAt: string;
   durationMinutes: number;
+  updatedAt?: string;
 }
 
 export interface DailyCheckIn {
@@ -81,6 +87,7 @@ export interface DailyCheckIn {
   mood: 1 | 2 | 3 | 4 | 5;
   stress: 1 | 2 | 3 | 4 | 5;
   note?: string;
+  updatedAt?: string;
 }
 
 export interface MealTimes {
@@ -101,6 +108,8 @@ export interface UserSettings {
   mealTimes?: MealTimes;
   lowPowerMode: boolean;
   theme: ThemeMode;
+  autoNightEnabled?: boolean;
+  autoNightHour?: number;
   locale: "en";
   onboardingCompleted: boolean;
 }
@@ -111,7 +120,7 @@ export interface AppDataV1 {
   routines: Record<string, Record<RoutineKey, boolean>>;
 }
 
-export interface AppData {
+export interface AppDataV2 {
   version: 2;
   tasks: Task[];
   routines: Record<string, RoutineDay>;
@@ -120,6 +129,25 @@ export interface AppData {
   checkIns: Record<string, DailyCheckIn>;
   settings: UserSettings;
   dismissedSuggestions: string[];
+}
+
+export interface Tombstones {
+  tasks: Record<string, string>;
+  exams: Record<string, string>;
+  topics: Record<string, string>;
+  focusSessions: Record<string, string>;
+}
+
+export interface AppData {
+  version: 3;
+  tasks: Task[];
+  routines: Record<string, RoutineDay>;
+  exams: Exam[];
+  focusSessions: FocusSession[];
+  checkIns: Record<string, DailyCheckIn>;
+  settings: UserSettings;
+  dismissedSuggestions: string[];
+  tombstones?: Tombstones;
 }
 
 export const DEFAULT_DAILY_LIMIT = 3;
@@ -139,7 +167,9 @@ export const DEFAULT_SETTINGS: UserSettings = {
   quietHoursEnd: "07:00",
   mealTimes: { breakfast: "08:00", lunch: "13:00", dinner: "20:00" },
   lowPowerMode: false,
-  theme: "light",
+  theme: "system",
+  autoNightEnabled: false,
+  autoNightHour: 22,
   locale: "en",
   onboardingCompleted: false,
 };

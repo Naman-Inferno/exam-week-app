@@ -16,13 +16,17 @@ const RAIL_ITEMS = [
 
 export function Nav() {
   const path = usePathname();
-  const { ready, data, today, updateSettings } = useStore();
+  const { ready, data, today, resolvedTheme, updateSettings } = useStore();
   const [overwhelmedOpen, setOverwhelmedOpen] = useState(false);
   const badge = ready ? unfinishedBefore(data, today).length : 0;
-  const isNight = data.settings.theme === "night";
+  const isNight = resolvedTheme === "night";
 
   const toggleTheme = () => {
-    updateSettings({ theme: isNight ? "light" : "night" });
+    if (isNight) {
+      updateSettings({ theme: "light", autoNightEnabled: false });
+    } else {
+      updateSettings({ theme: "night" });
+    }
   };
 
   return (
@@ -35,12 +39,12 @@ export function Nav() {
         <div className="flex flex-col items-center gap-6">
           <Link
             href="/"
-            aria-label="Exam Week Home"
             className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sage-600 text-on-primary shadow-xs"
           >
-            <span className="material-symbols-outlined text-[24px]" style={{ fontVariationSettings: "'FILL' 1" }}>
+            <span className="material-symbols-outlined text-[24px]" aria-hidden="true" style={{ fontVariationSettings: "'FILL' 1" }}>
               spa
             </span>
+            <span className="sr-only">Exam Week Home</span>
           </Link>
 
           <nav aria-label="Main sections" className="flex flex-col items-center gap-2 rounded-full bg-surface-container p-1.5">
@@ -51,7 +55,6 @@ export function Nav() {
                   key={it.href}
                   href={it.href}
                   title={it.label}
-                  aria-label={it.href === "/catch-up" && badge > 0 ? `${it.label} (${badge})` : it.label}
                   aria-current={active ? "page" : undefined}
                   className={`relative flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
                     active ? "bg-sage-600 text-on-primary" : "text-ink-soft hover:bg-surface-high"
@@ -59,12 +62,16 @@ export function Nav() {
                 >
                   <span
                     className="material-symbols-outlined text-[20px]"
+                    aria-hidden="true"
                     style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}
                   >
                     {it.icon}
                   </span>
+                  <span className="sr-only">
+                    {it.href === "/catch-up" && badge > 0 ? `${it.label} (${badge})` : it.label}
+                  </span>
                   {it.href === "/catch-up" && badge > 0 && (
-                    <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-peach-100 px-1 font-mono text-[11px] font-semibold text-peach-700">
+                    <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-peach-100 px-1 font-mono text-[11px] font-semibold text-peach-700">
                       {badge}
                     </span>
                   )}
@@ -79,32 +86,32 @@ export function Nav() {
             type="button"
             onClick={toggleTheme}
             title={isNight ? "Switch to Warm Light" : "Switch to Night Study"}
-            aria-label="Toggle Night Study mode"
             className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-container text-ink hover:bg-surface-high"
           >
-            <span className="material-symbols-outlined text-[20px]">{isNight ? "light_mode" : "dark_mode"}</span>
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">{isNight ? "light_mode" : "dark_mode"}</span>
+            <span className="sr-only">{isNight ? "Switch to Warm Light" : "Switch to Night Study"}</span>
           </button>
           <Link
             href="/review"
             title="Weekly Review"
-            aria-label="Weekly Review"
             aria-current={path === "/review" ? "page" : undefined}
             className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
               path === "/review" ? "bg-sage-600 text-on-primary" : "bg-surface-container text-ink hover:bg-surface-high"
             }`}
           >
-            <span className="material-symbols-outlined text-[20px]">bar_chart</span>
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span className="sr-only">Weekly Review</span>
           </Link>
           <Link
             href="/settings"
             title="Settings"
-            aria-label="Settings"
             aria-current={path === "/settings" ? "page" : undefined}
             className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
               path === "/settings" ? "bg-sage-600 text-on-primary" : "bg-surface-container text-ink hover:bg-surface-high"
             }`}
           >
-            <span className="material-symbols-outlined text-[20px]">settings</span>
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+            <span className="sr-only">Settings</span>
           </Link>
         </div>
       </aside>
@@ -113,7 +120,7 @@ export function Nav() {
       <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-outline-variant/40 bg-cream/95 px-4 py-3 backdrop-blur md:hidden">
         <Link href="/" className="flex shrink-0 items-center gap-2">
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sage-600 text-on-primary">
-            <span className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true" style={{ fontVariationSettings: "'FILL' 1" }}>
               spa
             </span>
           </span>
@@ -131,19 +138,28 @@ export function Nav() {
             </span>
             Overwhelmed
           </button>
-          <Link
-            href="/review"
-            aria-label="Weekly Review"
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={isNight ? "Switch to Warm Light" : "Switch to Night Study"}
             className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-low text-ink"
           >
-            <span className="material-symbols-outlined text-[20px]">bar_chart</span>
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">{isNight ? "light_mode" : "dark_mode"}</span>
+            <span className="sr-only">{isNight ? "Switch to Warm Light" : "Switch to Night Study"}</span>
+          </button>
+          <Link
+            href="/review"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-low text-ink"
+          >
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span className="sr-only">Weekly Review</span>
           </Link>
           <Link
             href="/settings"
-            aria-label="Settings"
             className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-low text-ink"
           >
-            <span className="material-symbols-outlined text-[20px]">settings</span>
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+            <span className="sr-only">Settings</span>
           </Link>
         </div>
       </header>
@@ -166,6 +182,7 @@ export function Nav() {
             >
               <span
                 className="material-symbols-outlined text-[22px]"
+                aria-hidden="true"
                 style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}
               >
                 {it.icon}

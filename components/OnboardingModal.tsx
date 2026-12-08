@@ -81,7 +81,7 @@ export function OnboardingModal() {
                   type="button"
                   onClick={() => setColor(c)}
                   className={`flex-1 rounded-full py-1.5 text-xs font-medium capitalize ${
-                    color === c ? "bg-sage-600 text-white" : "bg-sage-100 text-sage-700"
+                    color === c ? "bg-sage-600 text-on-primary" : "bg-sage-100 text-sage-700"
                   }`}
                 >
                   {c}

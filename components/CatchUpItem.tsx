@@ -16,7 +16,7 @@ export function CatchUpItem({ task, overdue }: { task: Task; overdue: boolean })
   const move = (to: string) => setError(rescheduleTask(task.id, to) ?? "");
 
   return (
-    <li className="rounded-2xl border border-sage-100 bg-white p-4">
+    <li className="rounded-2xl border border-sage-100 bg-surface p-4">
       <p className="font-medium">{task.title}</p>
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
         <PriorityChip level={task.priority} />
@@ -35,7 +35,7 @@ export function CatchUpItem({ task, overdue }: { task: Task; overdue: boolean })
           <div>
             <label htmlFor={`d-${task.id}`} className="mb-1 block text-xs font-medium">New day</label>
             <input id={`d-${task.id}`} type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)}
-              className="rounded-xl border border-sage-200 bg-white px-3 py-1.5 text-sm" />
+              className="rounded-xl border border-sage-200 bg-surface px-3 py-1.5 text-sm" />
           </div>
           <Button size="sm" variant="primary" disabled={!date || date < today} onClick={() => move(date)}>Reschedule</Button>
         </div>

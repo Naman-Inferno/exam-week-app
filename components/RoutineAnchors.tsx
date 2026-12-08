@@ -60,7 +60,7 @@ export function RoutineAnchors({ showTips = false }: { showTips?: boolean }) {
                 </span>
                 <span
                   className={`${showTips ? "flex" : "hidden"} h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-sm ${
-                    done ? "border-sage-600 bg-sage-600 text-white" : "border-sage-400 bg-surface"
+                    done ? "border-sage-600 bg-sage-600 text-on-primary" : "border-sage-400 bg-surface"
                   }`}
                   aria-hidden
                 >

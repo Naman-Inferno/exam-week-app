@@ -38,7 +38,7 @@ export function CheckInCard() {
             onClick={() => onChange(n)}
             className={`min-h-[40px] rounded-xl border text-sm font-semibold transition-colors ${
               value === n
-                ? "border-transparent bg-sage-600 text-white"
+                ? "border-transparent bg-sage-600 text-on-primary"
                 : "border-sage-200 bg-surface text-ink-soft hover:bg-sage-50"
             }`}
           >
